@@ -261,3 +261,73 @@ def test_show_menu_unknown_step_prints_header_and_footer_only(capsys):
 
     expected = assemble.CLEAR_SCREEN + "===============================\n"
     assert capsys.readouterr().out == expected
+
+
+# --- main() end-to-end (input mocked, delay stubbed out) ---
+
+
+def _menu_screen(step):
+    return (
+        assemble.CLEAR_SCREEN
+        + "\n".join(MENU_BODIES[step] + ["==============================="])
+        + "\n"
+    )
+
+
+def _run_main(monkeypatch, inputs):
+    iterator = iter(inputs)
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(iterator))
+    monkeypatch.setattr(assemble, "delay", lambda ms: None)
+    assemble.main()
+
+
+def test_main_exits_immediately(monkeypatch, capsys):
+    _run_main(monkeypatch, ["exit"])
+
+    expected = _menu_screen(0) + "바이바이\n"
+    assert capsys.readouterr().out == expected
+
+
+def test_main_rejects_invalid_input_then_allows_back_navigation(monkeypatch, capsys):
+    _run_main(monkeypatch, ["abc", "5", "1", "0", "exit"])
+
+    expected = (
+        _menu_screen(0)
+        + "ERROR :: 숫자만 입력 가능\n"
+        + _menu_screen(0)
+        + "ERROR :: 차량 타입은 1 ~ 3 범위만 선택 가능\n"
+        + _menu_screen(0)
+        + "차량 타입으로 Sedan을 선택하셨습니다.\n"
+        + _menu_screen(1)
+        + _menu_screen(0)
+        + "바이바이\n"
+    )
+    assert capsys.readouterr().out == expected
+
+
+def test_main_full_flow_run_then_test_then_back_then_exit(monkeypatch, capsys):
+    _run_main(monkeypatch, ["1", "1", "1", "1", "1", "2", "0", "exit"])
+
+    expected = (
+        _menu_screen(0)
+        + "차량 타입으로 Sedan을 선택하셨습니다.\n"
+        + _menu_screen(1)
+        + "GM 엔진을 선택하셨습니다.\n"
+        + _menu_screen(2)
+        + "MANDO 제동장치를 선택하셨습니다.\n"
+        + _menu_screen(3)
+        + "BOSCH 조향장치를 선택하셨습니다.\n"
+        + _menu_screen(4)
+        + "Car Type : Sedan\n"
+        + "Engine   : GM\n"
+        + "Brake    : Mando\n"
+        + "Steering : Bosch\n"
+        + "자동차가 동작됩니다.\n"
+        + _menu_screen(4)
+        + "Test...\n"
+        + "PASS\n"
+        + _menu_screen(4)
+        + _menu_screen(0)
+        + "바이바이\n"
+    )
+    assert capsys.readouterr().out == expected

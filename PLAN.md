@@ -66,15 +66,25 @@
 - 존재하지 않는 step(예: -1, 5)에서 헤더만 출력되는 현재 동작도 고정
 - 리뷰 포인트: 텍스트 스냅샷이 실제 소스의 print 문과 한 글자도 다르지 않은지 (한글 메시지 오탈자 주의)
 
+### Phase 6 — `main()` 대화형 루프 end-to-end 테스트
+- `builtins.input`을 스크립트된 입력 시퀀스로, `assemble.delay`를 no-op으로 monkeypatch해 결정적/빠르게 실행
+- 각 테스트는 항상 `"exit"`로 끝나야 무한루프가 종료됨
+- 커버 케이스:
+  - 시작하자마자 `"exit"` → 첫 메뉴 출력 후 "바이바이" 출력하고 종료
+  - 숫자가 아닌 입력 → 범위를 벗어난 입력 → 정상 선택 → `0` 입력으로 뒤로가기(step>0일 때 step-1) → exit
+  - 전체 플로우: 4단계(차량/엔진/브레이크/조향) 순차 선택 → step4에서 RUN → 다시 step4에서 Test → `0`으로 처음 화면 복귀(step==4일 때는 0으로) → exit
+- 이미 정의된 `MENU_BODIES`, `CAR_TYPE_NAMES` 등 Phase 1~5의 상수/헬퍼를 재사용해 기대 출력을 조립 (중복 정의 방지)
+- 리뷰 포인트: 뒤로가기 분기 두 가지(`step==4 → 0`, `step>0 → step-1`)가 모두 케이스에 포함되는지, `input()`의 실제 프롬프트 문자열("INPUT > ")은 mock이 가로채므로 캡처 대상이 아님을 인지하고 있는지
+
 ## 공통 사항
 
 - 프레임워크: **pytest** (이미 `requirements.txt`에 존재)
 - stdout 캡처는 pytest 내장 `capsys` fixture 사용
 - 함수 단위 테스트에서는 `delay()`/`main()`을 직접 호출하지 않으므로 `time.sleep` 모킹 불필요
-- `main()`의 대화형 루프 자체(입력 모킹을 통한 end-to-end 테스트)는 이번 계획 범위에서 제외
+- `main()` 테스트(Phase 6)는 `monkeypatch`로 `input`/`delay`를 대체해 실제 대기 시간 없이 실행
 
 ## 최종 검증
 
 - `python -m pytest tests/ -v` 전체 통과
-- `is_valid_check`/`test_produced_car`의 5개 규칙 분기, `run_produced_car`의 3개 분기, `is_valid_range`의 5개 step이 모두 최소 1개 이상 테스트로 커버되는지 확인
+- `is_valid_check`/`test_produced_car`의 5개 규칙 분기, `run_produced_car`의 3개 분기, `is_valid_range`의 5개 step, `main()`의 뒤로가기/RUN/Test/exit 흐름이 모두 최소 1개 이상 테스트로 커버되는지 확인
 - 이후 실제 리팩토링 시 매 변경마다 `pytest tests/` 재실행해 그린 상태 유지
