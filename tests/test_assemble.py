@@ -146,3 +146,54 @@ def test_test_produced_car(q0, q1, q2, q3, expected_valid, expected_message, cap
         assert captured == "PASS"
     else:
         assert captured == f"FAIL\n{expected_message}"
+
+
+# --- run_produced_car ---
+
+CAR_TYPE_NAMES = {1: "Sedan", 2: "SUV", 3: "Truck"}
+ENGINE_NAMES = {1: "GM", 2: "TOYOTA", 3: "WIA"}
+BRAKE_NAMES = {1: "Mando", 2: "Continental", 3: "Bosch"}
+STEERING_NAMES = {1: "Bosch", 2: "Mobis"}
+
+INVALID_COMPATIBILITY_CASES = [c for c in COMPATIBILITY_CASES if not c[4]]
+VALID_RUNNABLE_CASES = [c for c in COMPATIBILITY_CASES if c[4] and c[1] != 4]
+
+
+@pytest.mark.parametrize(
+    "q0, q1, q2, q3, expected_valid, expected_message", INVALID_COMPATIBILITY_CASES
+)
+def test_run_produced_car_invalid_combo(q0, q1, q2, q3, expected_valid, expected_message, capsys):
+    assemble.q0, assemble.q1, assemble.q2, assemble.q3 = q0, q1, q2, q3
+
+    assemble.run_produced_car()
+
+    assert capsys.readouterr().out.strip() == "자동차가 동작되지 않습니다"
+
+
+def test_run_produced_car_broken_engine(capsys):
+    assemble.q0, assemble.q1, assemble.q2, assemble.q3 = 1, 4, 1, 1
+
+    assemble.run_produced_car()
+
+    assert (
+        capsys.readouterr().out.strip()
+        == "엔진이 고장나있습니다.\n자동차가 움직이지 않습니다."
+    )
+
+
+@pytest.mark.parametrize(
+    "q0, q1, q2, q3, expected_valid, expected_message", VALID_RUNNABLE_CASES
+)
+def test_run_produced_car_valid_combo(q0, q1, q2, q3, expected_valid, expected_message, capsys):
+    assemble.q0, assemble.q1, assemble.q2, assemble.q3 = q0, q1, q2, q3
+
+    assemble.run_produced_car()
+
+    expected = (
+        f"Car Type : {CAR_TYPE_NAMES[q0]}\n"
+        f"Engine   : {ENGINE_NAMES[q1]}\n"
+        f"Brake    : {BRAKE_NAMES[q2]}\n"
+        f"Steering : {STEERING_NAMES[q3]}\n"
+        f"자동차가 동작됩니다."
+    )
+    assert capsys.readouterr().out.strip() == expected
