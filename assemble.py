@@ -65,7 +65,7 @@ def clear():
 
 def show_menu(step):
     clear()
-    if step == 0:
+    if step == CarType_Q:
         print("        ______________")
         print("       /|            |")
         print("  ____/_|_____________|____")
@@ -76,25 +76,25 @@ def show_menu(step):
         print("1. Sedan")
         print("2. SUV")
         print("3. Truck")
-    elif step == 1:
+    elif step == Engine_Q:
         print("어떤 엔진을 탑재할까요?")
         print("0. 뒤로가기")
         print("1. GM")
         print("2. TOYOTA")
         print("3. WIA")
         print("4. 고장난 엔진")
-    elif step == 2:
+    elif step == brakeSystem_Q:
         print("어떤 제동장치를 선택할까요?")
         print("0. 뒤로가기")
         print("1. MANDO")
         print("2. CONTINENTAL")
         print("3. BOSCH")
-    elif step == 3:
+    elif step == SteeringSystem_Q:
         print("어떤 조향장치를 선택할까요?")
         print("0. 뒤로가기")
         print("1. BOSCH")
         print("2. MOBIS")
-    elif step == 4:
+    elif step == Run_Test:
         print("멋진 차량이 완성되었습니다.")
         print("0. 처음 화면으로 돌아가기")
         print("1. RUN")
@@ -168,7 +168,7 @@ def test_produced_car():
     print("PASS")
 
 def main():
-    step = 0
+    step = CarType_Q
     while True:
         show_menu(step)
         buf = input("INPUT > ").strip()
@@ -189,29 +189,29 @@ def main():
             continue
 
         if ans == 0:
-            if step == 4:
-                step = 0
-            elif step > 0:
+            if step == Run_Test:
+                step = CarType_Q
+            elif step > CarType_Q:
                 step = step - 1
             continue
 
-        if step == 0:
+        if step == CarType_Q:
             select_car_type(ans)
             delay(800)
-            step = 1
-        elif step == 1:
+            step = Engine_Q
+        elif step == Engine_Q:
             select_engine(ans)
             delay(800)
-            step = 2
-        elif step == 2:
+            step = brakeSystem_Q
+        elif step == brakeSystem_Q:
             select_brake(ans)
             delay(800)
-            step = 3
-        elif step == 3:
+            step = SteeringSystem_Q
+        elif step == SteeringSystem_Q:
             select_steering(ans)
             delay(800)
-            step = 4
-        elif step == 4:
+            step = Run_Test
+        elif step == Run_Test:
             if ans == 1:
                 run_produced_car()
                 delay(2000)
