@@ -102,3 +102,47 @@ def test_select_functions(func_name, global_name, ans, expected_message, capsys)
         assert captured.out == ""
     else:
         assert captured.out.strip() == expected_message
+
+
+# --- compatibility rules: is_valid_check / test_produced_car ---
+# Shared table so both functions are proven to agree on the same rules.
+# (q0, q1, q2, q3, expected_valid, expected_fail_message)
+COMPATIBILITY_CASES = [
+    # each invalid case triggers exactly one rule, isolated from the others
+    (1, 1, 2, 1, False, "Sedan에는 Continental제동장치 사용 불가"),  # Sedan + Continental
+    (2, 2, 1, 1, False, "SUV에는 TOYOTA엔진 사용 불가"),  # SUV + Toyota
+    (3, 3, 2, 1, False, "Truck에는 WIA엔진 사용 불가"),  # Truck + WIA
+    (3, 1, 1, 1, False, "Truck에는 Mando제동장치 사용 불가"),  # Truck + Mando
+    (1, 1, 3, 2, False, "Bosch제동장치에는 Bosch조향장치 이외 사용 불가"),  # Bosch brake + non-Bosch steering
+    # valid combinations, one per car type plus a broken-engine case
+    (1, 1, 1, 1, True, None),  # Sedan/GM/Mando/Bosch
+    (2, 1, 3, 1, True, None),  # SUV/GM/Bosch/Bosch
+    (3, 1, 3, 1, True, None),  # Truck/GM/Bosch/Bosch
+    (1, 2, 1, 2, True, None),  # Sedan/Toyota/Mando/Mobis
+    (2, 3, 1, 2, True, None),  # SUV/WIA/Mando/Mobis
+    (3, 1, 2, 2, True, None),  # Truck/GM/Continental/Mobis
+    (1, 4, 1, 1, True, None),  # broken engine (q1=4) is untouched by is_valid_check's rules
+]
+
+
+@pytest.mark.parametrize("q0, q1, q2, q3, expected_valid, expected_message", COMPATIBILITY_CASES)
+def test_is_valid_check(q0, q1, q2, q3, expected_valid, expected_message, capsys):
+    assemble.q0, assemble.q1, assemble.q2, assemble.q3 = q0, q1, q2, q3
+
+    result = assemble.is_valid_check()
+
+    assert result is expected_valid
+    assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize("q0, q1, q2, q3, expected_valid, expected_message", COMPATIBILITY_CASES)
+def test_test_produced_car(q0, q1, q2, q3, expected_valid, expected_message, capsys):
+    assemble.q0, assemble.q1, assemble.q2, assemble.q3 = q0, q1, q2, q3
+
+    assemble.test_produced_car()
+
+    captured = capsys.readouterr().out.strip()
+    if expected_valid:
+        assert captured == "PASS"
+    else:
+        assert captured == f"FAIL\n{expected_message}"
