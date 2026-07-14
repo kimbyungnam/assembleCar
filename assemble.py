@@ -41,6 +41,14 @@ COMPATIBILITY_RULES = [
     (lambda: q2 == BOSCH_B and q3 != BOSCH_S, "Bosch제동장치에는 Bosch조향장치 이외 사용 불가"),
 ]
 
+STEP_RANGES = {
+    CarType_Q: (1, 3, "차량 타입은 1 ~ 3 범위만 선택 가능"),
+    Engine_Q: (0, 4, "엔진은 1 ~ 4 범위만 선택 가능"),
+    brakeSystem_Q: (0, 3, "제동장치는 1 ~ 3 범위만 선택 가능"),
+    SteeringSystem_Q: (0, 2, "조향장치는 1 ~ 2 범위만 선택 가능"),
+    Run_Test: (0, 2, "Run 또는 Test 중 하나를 선택 필요"),
+}
+
 q0 = 0
 q1 = 0
 q2 = 0
@@ -94,26 +102,12 @@ def show_menu(step):
     print("===============================")
 
 def is_valid_range(step, ans):
-    if step == 0:
-        if ans < 1 or ans > 3:
-            print("ERROR :: 차량 타입은 1 ~ 3 범위만 선택 가능")
-            return False
-    if step == 1:
-        if ans < 0 or ans > 4:
-            print("ERROR :: 엔진은 1 ~ 4 범위만 선택 가능")
-            return False
-    if step == 2:
-        if ans < 0 or ans > 3:
-            print("ERROR :: 제동장치는 1 ~ 3 범위만 선택 가능")
-            return False
-    if step == 3:
-        if ans < 0 or ans > 2:
-            print("ERROR :: 조향장치는 1 ~ 2 범위만 선택 가능")
-            return False
-    if step == 4:
-        if ans < 0 or ans > 2:
-            print("ERROR :: Run 또는 Test 중 하나를 선택 필요")
-            return False
+    if step not in STEP_RANGES:
+        return True
+    lo, hi, msg = STEP_RANGES[step]
+    if ans < lo or ans > hi:
+        print(f"ERROR :: {msg}")
+        return False
     return True
 
 def select_car_type(a):
