@@ -1,5 +1,6 @@
 import time
 import sys
+from dataclasses import dataclass
 
 CLEAR_SCREEN = "\033[H\033[2J"
 
@@ -34,11 +35,11 @@ BRAKE_DISPLAY_NAMES = {MANDO: "Mando", CONTINENTAL: "Continental", BOSCH_B: "Bos
 STEERING_DISPLAY_NAMES = {BOSCH_S: "Bosch", MOBIS: "Mobis"}
 
 COMPATIBILITY_RULES = [
-    (lambda: q0 == SEDAN and q2 == CONTINENTAL, "Sedan에는 Continental제동장치 사용 불가"),
-    (lambda: q0 == SUV and q1 == TOYOTA, "SUV에는 TOYOTA엔진 사용 불가"),
-    (lambda: q0 == TRUCK and q1 == WIA, "Truck에는 WIA엔진 사용 불가"),
-    (lambda: q0 == TRUCK and q2 == MANDO, "Truck에는 Mando제동장치 사용 불가"),
-    (lambda: q2 == BOSCH_B and q3 != BOSCH_S, "Bosch제동장치에는 Bosch조향장치 이외 사용 불가"),
+    (lambda s: s.car_type == SEDAN and s.brake == CONTINENTAL, "Sedan에는 Continental제동장치 사용 불가"),
+    (lambda s: s.car_type == SUV and s.engine == TOYOTA, "SUV에는 TOYOTA엔진 사용 불가"),
+    (lambda s: s.car_type == TRUCK and s.engine == WIA, "Truck에는 WIA엔진 사용 불가"),
+    (lambda s: s.car_type == TRUCK and s.brake == MANDO, "Truck에는 Mando제동장치 사용 불가"),
+    (lambda s: s.brake == BOSCH_B and s.steering != BOSCH_S, "Bosch제동장치에는 Bosch조향장치 이외 사용 불가"),
 ]
 
 STEP_RANGES = {
@@ -49,11 +50,12 @@ STEP_RANGES = {
     Run_Test: (0, 2, "Run 또는 Test 중 하나를 선택 필요"),
 }
 
-q0 = 0
-q1 = 0
-q2 = 0
-q3 = 0
-q4 = 0
+@dataclass
+class CarSelection:
+    car_type: int = 0
+    engine: int = 0
+    brake: int = 0
+    steering: int = 0
 
 def delay(ms):
     t = ms / 1000.0
@@ -110,65 +112,62 @@ def is_valid_range(step, ans):
         return False
     return True
 
-def select_car_type(a):
-    global q0
-    q0 = a
+def select_car_type(selection, a):
+    selection.car_type = a
     if a in CAR_TYPE_NAMES:
         print(f"차량 타입으로 {CAR_TYPE_NAMES[a]}을 선택하셨습니다.")
 
-def select_engine(a):
-    global q1
-    q1 = a
+def select_engine(selection, a):
+    selection.engine = a
     if a in ENGINE_NAMES:
         print(f"{ENGINE_NAMES[a]} 엔진을 선택하셨습니다.")
 
-def select_brake(a):
-    global q2
-    q2 = a
+def select_brake(selection, a):
+    selection.brake = a
     if a in BRAKE_NAMES:
         print(f"{BRAKE_NAMES[a]} 제동장치를 선택하셨습니다.")
 
-def select_steering(a):
-    global q3
-    q3 = a
+def select_steering(selection, a):
+    selection.steering = a
     if a in STEERING_NAMES:
         print(f"{STEERING_NAMES[a]} 조향장치를 선택하셨습니다.")
 
-def is_valid_check():
-    return not any(rule() for rule, _ in COMPATIBILITY_RULES)
+def is_valid_check(selection):
+    return not any(rule(selection) for rule, _ in COMPATIBILITY_RULES)
 
-def run_produced_car():
-    if not is_valid_check():
+def run_produced_car(selection):
+    if not is_valid_check(selection):
         print("자동차가 동작되지 않습니다")
         return
-    if q1 == 4:
+    if selection.engine == 4:
         print("엔진이 고장나있습니다.")
         print("자동차가 움직이지 않습니다.")
         return
 
-    if q0 in CAR_TYPE_NAMES:
-        print(f"Car Type : {CAR_TYPE_NAMES[q0]}")
+    if selection.car_type in CAR_TYPE_NAMES:
+        print(f"Car Type : {CAR_TYPE_NAMES[selection.car_type]}")
 
-    if q1 in ENGINE_DISPLAY_NAMES:
-        print(f"Engine   : {ENGINE_DISPLAY_NAMES[q1]}")
+    if selection.engine in ENGINE_DISPLAY_NAMES:
+        print(f"Engine   : {ENGINE_DISPLAY_NAMES[selection.engine]}")
 
-    if q2 in BRAKE_DISPLAY_NAMES:
-        print(f"Brake    : {BRAKE_DISPLAY_NAMES[q2]}")
+    if selection.brake in BRAKE_DISPLAY_NAMES:
+        print(f"Brake    : {BRAKE_DISPLAY_NAMES[selection.brake]}")
 
-    if q3 in STEERING_DISPLAY_NAMES:
-        print(f"Steering : {STEERING_DISPLAY_NAMES[q3]}")
+    if selection.steering in STEERING_DISPLAY_NAMES:
+        print(f"Steering : {STEERING_DISPLAY_NAMES[selection.steering]}")
 
     print("자동차가 동작됩니다.")
 
-def test_produced_car():
+def test_produced_car(selection):
     for rule, message in COMPATIBILITY_RULES:
-        if rule():
+        if rule(selection):
             print(f"FAIL\n{message}")
             return
     print("PASS")
 
 def main():
     step = CarType_Q
+    selection = CarSelection()
     while True:
         show_menu(step)
         buf = input("INPUT > ").strip()
@@ -196,29 +195,29 @@ def main():
             continue
 
         if step == CarType_Q:
-            select_car_type(ans)
+            select_car_type(selection, ans)
             delay(800)
             step = Engine_Q
         elif step == Engine_Q:
-            select_engine(ans)
+            select_engine(selection, ans)
             delay(800)
             step = brakeSystem_Q
         elif step == brakeSystem_Q:
-            select_brake(ans)
+            select_brake(selection, ans)
             delay(800)
             step = SteeringSystem_Q
         elif step == SteeringSystem_Q:
-            select_steering(ans)
+            select_steering(selection, ans)
             delay(800)
             step = Run_Test
         elif step == Run_Test:
             if ans == 1:
-                run_produced_car()
+                run_produced_car(selection)
                 delay(2000)
             elif ans == 2:
                 print("Test...")
                 delay(1500)
-                test_produced_car()
+                test_produced_car(selection)
                 delay(2000)
 
 if __name__ == "__main__":

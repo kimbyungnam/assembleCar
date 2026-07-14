@@ -3,14 +3,6 @@ import pytest
 import assemble
 
 
-def test_import_and_initial_globals():
-    assert assemble.q0 == 0
-    assert assemble.q1 == 0
-    assert assemble.q2 == 0
-    assert assemble.q3 == 0
-    assert assemble.q4 == 0
-
-
 # --- is_valid_range ---
 
 VALID_RANGE_CASES = [
@@ -70,33 +62,33 @@ def test_is_valid_range_unknown_step_is_always_valid(capsys):
 # --- select_* ---
 
 SELECT_CASES = [
-    # func_name, global_name, ans, expected_message
-    ("select_car_type", "q0", 1, "차량 타입으로 Sedan을 선택하셨습니다."),
-    ("select_car_type", "q0", 2, "차량 타입으로 SUV을 선택하셨습니다."),
-    ("select_car_type", "q0", 3, "차량 타입으로 Truck을 선택하셨습니다."),
-    ("select_car_type", "q0", 9, None),
-    ("select_engine", "q1", 1, "GM 엔진을 선택하셨습니다."),
-    ("select_engine", "q1", 2, "TOYOTA 엔진을 선택하셨습니다."),
-    ("select_engine", "q1", 3, "WIA 엔진을 선택하셨습니다."),
-    ("select_engine", "q1", 4, "고장난 엔진을 선택하셨습니다."),
-    ("select_engine", "q1", 9, None),
-    ("select_brake", "q2", 1, "MANDO 제동장치를 선택하셨습니다."),
-    ("select_brake", "q2", 2, "CONTINENTAL 제동장치를 선택하셨습니다."),
-    ("select_brake", "q2", 3, "BOSCH 제동장치를 선택하셨습니다."),
-    ("select_brake", "q2", 9, None),
-    ("select_steering", "q3", 1, "BOSCH 조향장치를 선택하셨습니다."),
-    ("select_steering", "q3", 2, "MOBIS 조향장치를 선택하셨습니다."),
-    ("select_steering", "q3", 9, None),
+    # func_name, selection_attr, ans, expected_message
+    ("select_car_type", "car_type", 1, "차량 타입으로 Sedan을 선택하셨습니다."),
+    ("select_car_type", "car_type", 2, "차량 타입으로 SUV을 선택하셨습니다."),
+    ("select_car_type", "car_type", 3, "차량 타입으로 Truck을 선택하셨습니다."),
+    ("select_car_type", "car_type", 9, None),
+    ("select_engine", "engine", 1, "GM 엔진을 선택하셨습니다."),
+    ("select_engine", "engine", 2, "TOYOTA 엔진을 선택하셨습니다."),
+    ("select_engine", "engine", 3, "WIA 엔진을 선택하셨습니다."),
+    ("select_engine", "engine", 4, "고장난 엔진을 선택하셨습니다."),
+    ("select_engine", "engine", 9, None),
+    ("select_brake", "brake", 1, "MANDO 제동장치를 선택하셨습니다."),
+    ("select_brake", "brake", 2, "CONTINENTAL 제동장치를 선택하셨습니다."),
+    ("select_brake", "brake", 3, "BOSCH 제동장치를 선택하셨습니다."),
+    ("select_brake", "brake", 9, None),
+    ("select_steering", "steering", 1, "BOSCH 조향장치를 선택하셨습니다."),
+    ("select_steering", "steering", 2, "MOBIS 조향장치를 선택하셨습니다."),
+    ("select_steering", "steering", 9, None),
 ]
 
 
-@pytest.mark.parametrize("func_name, global_name, ans, expected_message", SELECT_CASES)
-def test_select_functions(func_name, global_name, ans, expected_message, capsys):
+@pytest.mark.parametrize("func_name, attr_name, ans, expected_message", SELECT_CASES)
+def test_select_functions(func_name, attr_name, ans, expected_message, selection, capsys):
     func = getattr(assemble, func_name)
 
-    func(ans)
+    func(selection, ans)
 
-    assert getattr(assemble, global_name) == ans
+    assert getattr(selection, attr_name) == ans
     captured = capsys.readouterr()
     if expected_message is None:
         assert captured.out == ""
@@ -106,7 +98,7 @@ def test_select_functions(func_name, global_name, ans, expected_message, capsys)
 
 # --- compatibility rules: is_valid_check / test_produced_car ---
 # Shared table so both functions are proven to agree on the same rules.
-# (q0, q1, q2, q3, expected_valid, expected_fail_message)
+# (car_type, engine, brake, steering, expected_valid, expected_fail_message)
 COMPATIBILITY_CASES = [
     # each invalid case triggers exactly one rule, isolated from the others
     (1, 1, 2, 1, False, "Sedan에는 Continental제동장치 사용 불가"),  # Sedan + Continental
@@ -121,25 +113,33 @@ COMPATIBILITY_CASES = [
     (1, 2, 1, 2, True, None),  # Sedan/Toyota/Mando/Mobis
     (2, 3, 1, 2, True, None),  # SUV/WIA/Mando/Mobis
     (3, 1, 2, 2, True, None),  # Truck/GM/Continental/Mobis
-    (1, 4, 1, 1, True, None),  # broken engine (q1=4) is untouched by is_valid_check's rules
+    (1, 4, 1, 1, True, None),  # broken engine (engine=4) is untouched by is_valid_check's rules
 ]
 
 
-@pytest.mark.parametrize("q0, q1, q2, q3, expected_valid, expected_message", COMPATIBILITY_CASES)
-def test_is_valid_check(q0, q1, q2, q3, expected_valid, expected_message, capsys):
-    assemble.q0, assemble.q1, assemble.q2, assemble.q3 = q0, q1, q2, q3
+def _selection_from_case(car_type, engine, brake, steering):
+    return assemble.CarSelection(car_type=car_type, engine=engine, brake=brake, steering=steering)
 
-    result = assemble.is_valid_check()
+
+@pytest.mark.parametrize(
+    "car_type, engine, brake, steering, expected_valid, expected_message", COMPATIBILITY_CASES
+)
+def test_is_valid_check(car_type, engine, brake, steering, expected_valid, expected_message, capsys):
+    selection = _selection_from_case(car_type, engine, brake, steering)
+
+    result = assemble.is_valid_check(selection)
 
     assert result is expected_valid
     assert capsys.readouterr().out == ""
 
 
-@pytest.mark.parametrize("q0, q1, q2, q3, expected_valid, expected_message", COMPATIBILITY_CASES)
-def test_test_produced_car(q0, q1, q2, q3, expected_valid, expected_message, capsys):
-    assemble.q0, assemble.q1, assemble.q2, assemble.q3 = q0, q1, q2, q3
+@pytest.mark.parametrize(
+    "car_type, engine, brake, steering, expected_valid, expected_message", COMPATIBILITY_CASES
+)
+def test_test_produced_car(car_type, engine, brake, steering, expected_valid, expected_message, capsys):
+    selection = _selection_from_case(car_type, engine, brake, steering)
 
-    assemble.test_produced_car()
+    assemble.test_produced_car(selection)
 
     captured = capsys.readouterr().out.strip()
     if expected_valid:
@@ -160,20 +160,22 @@ VALID_RUNNABLE_CASES = [c for c in COMPATIBILITY_CASES if c[4] and c[1] != 4]
 
 
 @pytest.mark.parametrize(
-    "q0, q1, q2, q3, expected_valid, expected_message", INVALID_COMPATIBILITY_CASES
+    "car_type, engine, brake, steering, expected_valid, expected_message", INVALID_COMPATIBILITY_CASES
 )
-def test_run_produced_car_invalid_combo(q0, q1, q2, q3, expected_valid, expected_message, capsys):
-    assemble.q0, assemble.q1, assemble.q2, assemble.q3 = q0, q1, q2, q3
+def test_run_produced_car_invalid_combo(
+    car_type, engine, brake, steering, expected_valid, expected_message, capsys
+):
+    selection = _selection_from_case(car_type, engine, brake, steering)
 
-    assemble.run_produced_car()
+    assemble.run_produced_car(selection)
 
     assert capsys.readouterr().out.strip() == "자동차가 동작되지 않습니다"
 
 
 def test_run_produced_car_broken_engine(capsys):
-    assemble.q0, assemble.q1, assemble.q2, assemble.q3 = 1, 4, 1, 1
+    selection = _selection_from_case(1, 4, 1, 1)
 
-    assemble.run_produced_car()
+    assemble.run_produced_car(selection)
 
     assert (
         capsys.readouterr().out.strip()
@@ -182,18 +184,20 @@ def test_run_produced_car_broken_engine(capsys):
 
 
 @pytest.mark.parametrize(
-    "q0, q1, q2, q3, expected_valid, expected_message", VALID_RUNNABLE_CASES
+    "car_type, engine, brake, steering, expected_valid, expected_message", VALID_RUNNABLE_CASES
 )
-def test_run_produced_car_valid_combo(q0, q1, q2, q3, expected_valid, expected_message, capsys):
-    assemble.q0, assemble.q1, assemble.q2, assemble.q3 = q0, q1, q2, q3
+def test_run_produced_car_valid_combo(
+    car_type, engine, brake, steering, expected_valid, expected_message, capsys
+):
+    selection = _selection_from_case(car_type, engine, brake, steering)
 
-    assemble.run_produced_car()
+    assemble.run_produced_car(selection)
 
     expected = (
-        f"Car Type : {CAR_TYPE_NAMES[q0]}\n"
-        f"Engine   : {ENGINE_NAMES[q1]}\n"
-        f"Brake    : {BRAKE_NAMES[q2]}\n"
-        f"Steering : {STEERING_NAMES[q3]}\n"
+        f"Car Type : {CAR_TYPE_NAMES[car_type]}\n"
+        f"Engine   : {ENGINE_NAMES[engine]}\n"
+        f"Brake    : {BRAKE_NAMES[brake]}\n"
+        f"Steering : {STEERING_NAMES[steering]}\n"
         f"자동차가 동작됩니다."
     )
     assert capsys.readouterr().out.strip() == expected
