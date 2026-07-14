@@ -33,6 +33,14 @@ ENGINE_DISPLAY_NAMES = {GM: "GM", TOYOTA: "TOYOTA", WIA: "WIA"}
 BRAKE_DISPLAY_NAMES = {MANDO: "Mando", CONTINENTAL: "Continental", BOSCH_B: "Bosch"}
 STEERING_DISPLAY_NAMES = {BOSCH_S: "Bosch", MOBIS: "Mobis"}
 
+COMPATIBILITY_RULES = [
+    (lambda: q0 == SEDAN and q2 == CONTINENTAL, "Sedan에는 Continental제동장치 사용 불가"),
+    (lambda: q0 == SUV and q1 == TOYOTA, "SUV에는 TOYOTA엔진 사용 불가"),
+    (lambda: q0 == TRUCK and q1 == WIA, "Truck에는 WIA엔진 사용 불가"),
+    (lambda: q0 == TRUCK and q2 == MANDO, "Truck에는 Mando제동장치 사용 불가"),
+    (lambda: q2 == BOSCH_B and q3 != BOSCH_S, "Bosch제동장치에는 Bosch조향장치 이외 사용 불가"),
+]
+
 q0 = 0
 q1 = 0
 q2 = 0
@@ -133,17 +141,7 @@ def select_steering(a):
         print(f"{STEERING_NAMES[a]} 조향장치를 선택하셨습니다.")
 
 def is_valid_check():
-    if q0 == SEDAN and q2 == CONTINENTAL:
-        return False
-    if q0 == SUV and q1 == TOYOTA:
-        return False
-    if q0 == TRUCK and q1 == WIA:
-        return False
-    if q0 == TRUCK and q2 == MANDO:
-        return False
-    if q2 == BOSCH_B and q3 != BOSCH_S:
-        return False
-    return True
+    return not any(rule() for rule, _ in COMPATIBILITY_RULES)
 
 def run_produced_car():
     if not is_valid_check():
@@ -169,18 +167,11 @@ def run_produced_car():
     print("자동차가 동작됩니다.")
 
 def test_produced_car():
-    if q0 == SEDAN and q2 == CONTINENTAL:
-        print("FAIL\nSedan에는 Continental제동장치 사용 불가")
-    elif q0 == SUV and q1 == TOYOTA:
-        print("FAIL\nSUV에는 TOYOTA엔진 사용 불가")
-    elif q0 == TRUCK and q1 == WIA:
-        print("FAIL\nTruck에는 WIA엔진 사용 불가")
-    elif q0 == TRUCK and q2 == MANDO:
-        print("FAIL\nTruck에는 Mando제동장치 사용 불가")
-    elif q2 == BOSCH_B and q3 != BOSCH_S:
-        print("FAIL\nBosch제동장치에는 Bosch조향장치 이외 사용 불가")
-    else:
-        print("PASS")
+    for rule, message in COMPATIBILITY_RULES:
+        if rule():
+            print(f"FAIL\n{message}")
+            return
+    print("PASS")
 
 def main():
     step = 0
