@@ -197,3 +197,67 @@ def test_run_produced_car_valid_combo(q0, q1, q2, q3, expected_valid, expected_m
         f"자동차가 동작됩니다."
     )
     assert capsys.readouterr().out.strip() == expected
+
+
+# --- show_menu ---
+
+MENU_BODIES = {
+    0: [
+        "        ______________",
+        "       /|            |",
+        "  ____/_|_____________|____",
+        " |                      O  |",
+        " '-(@)----------------(@)--'",
+        "===============================",
+        "어떤 차량 타입을 선택할까요?",
+        "1. Sedan",
+        "2. SUV",
+        "3. Truck",
+    ],
+    1: [
+        "어떤 엔진을 탑재할까요?",
+        "0. 뒤로가기",
+        "1. GM",
+        "2. TOYOTA",
+        "3. WIA",
+        "4. 고장난 엔진",
+    ],
+    2: [
+        "어떤 제동장치를 선택할까요?",
+        "0. 뒤로가기",
+        "1. MANDO",
+        "2. CONTINENTAL",
+        "3. BOSCH",
+    ],
+    3: [
+        "어떤 조향장치를 선택할까요?",
+        "0. 뒤로가기",
+        "1. BOSCH",
+        "2. MOBIS",
+    ],
+    4: [
+        "멋진 차량이 완성되었습니다.",
+        "0. 처음 화면으로 돌아가기",
+        "1. RUN",
+        "2. Test",
+    ],
+}
+
+
+@pytest.mark.parametrize("step", sorted(MENU_BODIES))
+def test_show_menu(step, capsys):
+    assemble.show_menu(step)
+
+    expected = (
+        assemble.CLEAR_SCREEN
+        + "\n".join(MENU_BODIES[step] + ["==============================="])
+        + "\n"
+    )
+    assert capsys.readouterr().out == expected
+
+
+def test_show_menu_unknown_step_prints_header_and_footer_only(capsys):
+    assemble.show_menu(99)
+
+    expected = assemble.CLEAR_SCREEN + "===============================\n"
+    assert capsys.readouterr().out == expected
